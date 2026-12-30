@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
@@ -35,6 +35,7 @@ import {
   type ClubDatabase,
 } from '../lib/bookingStore';
 import type { BookingRecord, BookingStatus, ThemeMode } from '../types/booking';
+import { AnimatedNumber } from './AnimatedNumber';
 
 interface AdminDashboardViewProps {
   db: ClubDatabase;
@@ -121,6 +122,16 @@ export function AdminDashboardView({
       waitingCount,
     };
   }, [dayBookings]);
+
+  // Flash soft lime glow on Omzet KPI whenever revenue updates live (e.g. Lunasi DP / Walk-In)
+  const prevRevenueRef = useRef(kpis.collectedRevenue);
+  const [revenueFlashKey, setRevenueFlashKey] = useState(0);
+  useEffect(() => {
+    if (kpis.collectedRevenue !== prevRevenueRef.current) {
+      prevRevenueRef.current = kpis.collectedRevenue;
+      setRevenueFlashKey((k) => k + 1);
+    }
+  }, [kpis.collectedRevenue]);
 
   const weeklySeries = useMemo(
     () => buildWeeklyRevenueSeries(db, clubId),
@@ -342,7 +353,12 @@ export function AdminDashboardView({
       {/* 4 Live KPI Bento Grid (2x2 on mobile, 4-col on desktop) */}
       <section className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-4">
         {/* KPI 1: Omzet */}
-        <div className={`rounded-[22px] p-3.5 sm:rounded-[26px] sm:p-5 ${glassCard}`}>
+        <div
+          key={`kpi-rev-${revenueFlashKey}`}
+          className={`rounded-[22px] p-3.5 sm:rounded-[26px] sm:p-5 ${glassCard} ${
+            revenueFlashKey > 0 ? 'kpi-flash-ring' : ''
+          }`}
+        >
           <div className="flex items-center justify-between gap-1">
             <span
               className={`truncate text-[10px] font-bold uppercase tracking-wider sm:text-[11px] ${mutedText}`}
@@ -354,11 +370,13 @@ export function AdminDashboardView({
             </span>
           </div>
           <div className="font-display mt-2 truncate text-[17px] leading-tight font-extrabold sm:mt-2.5 sm:text-[26px]">
-            {formatRupiah(kpis.collectedRevenue)}
+            <AnimatedNumber value={kpis.collectedRevenue} format={formatRupiah} />
           </div>
           <div className="mt-1.5 flex items-center gap-1 text-[10px] font-semibold text-amber-600 sm:mt-2 sm:text-[11px]">
             <TrendingUp className="h-3 w-3 shrink-0" />
-            <span className="truncate">Sisa DP {formatRupiah(kpis.pendingDp)}</span>
+            <span className="truncate">
+              Sisa DP <AnimatedNumber value={kpis.pendingDp} format={formatRupiah} />
+            </span>
           </div>
         </div>
 
@@ -375,7 +393,7 @@ export function AdminDashboardView({
             </span>
           </div>
           <div className="font-display mt-2 text-[20px] leading-tight font-extrabold sm:mt-2.5 sm:text-[26px]">
-            {kpis.occupancyPct}%
+            <AnimatedNumber value={kpis.occupancyPct} format={(v) => `${Math.round(v)}%`} />
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-current/10 sm:h-2">
             <div
@@ -401,7 +419,7 @@ export function AdminDashboardView({
             </span>
           </div>
           <div className="font-display mt-2 text-[20px] leading-tight font-extrabold sm:mt-2.5 sm:text-[26px]">
-            {kpis.totalBookings} Jadwal
+            <AnimatedNumber value={kpis.totalBookings} /> Jadwal
           </div>
           <p className={`mt-1.5 truncate text-[10px] font-medium sm:mt-2 sm:text-[11px] ${mutedText}`}>
             {dayBookings.filter((b) => b.paymentStatus === 'dp_paid').length} masih DP 50%
@@ -421,7 +439,7 @@ export function AdminDashboardView({
             </span>
           </div>
           <div className="font-display mt-2 text-[20px] leading-tight font-extrabold sm:mt-2.5 sm:text-[26px]">
-            {kpis.checkedInCount} / {kpis.totalBookings}
+            <AnimatedNumber value={kpis.checkedInCount} /> / {kpis.totalBookings}
           </div>
           <p className={`mt-1.5 truncate text-[10px] font-medium sm:mt-2 sm:text-[11px] ${mutedText}`}>
             {kpis.waitingCount} tunggu scan QR

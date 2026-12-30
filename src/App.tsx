@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { BookingView } from './components/BookingView';
+import { BranchPickerSheet } from './components/BranchPickerSheet';
 import { CaseStudyDrawer } from './components/CaseStudyDrawer';
 import { CheckoutModal } from './components/CheckoutModal';
 import { ETicketModal } from './components/ETicketModal';
@@ -48,8 +49,13 @@ export function App() {
   const [activeTicket, setActiveTicket] = useState<BookingRecord | null>(null);
   const [ticketsDrawerOpen, setTicketsDrawerOpen] = useState(false);
   const [caseStudyOpen, setCaseStudyOpen] = useState(false);
+  const [branchSheetOpen, setBranchSheetOpen] = useState(false);
   const [adminInitialCode, setAdminInitialCode] = useState('');
   const [toast, setToast] = useState<string | null>(null);
+
+  // Live Cross-Role Sync Notification Indicators
+  const [adminUnreadCount, setAdminUnreadCount] = useState(0);
+  const [memberSyncAlert, setMemberSyncAlert] = useState(false);
 
   const isNight = theme === 'night';
 
@@ -58,6 +64,17 @@ export function App() {
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev));
     }, 3200);
+  }
+
+  function switchToMember() {
+    setRoleMode('member');
+    setMemberSyncAlert(false);
+  }
+
+  function switchToAdmin(initialCode = '') {
+    setAdminInitialCode(initialCode);
+    setRoleMode('admin');
+    setAdminUnreadCount(0);
   }
 
   function handleConfirmCheckout(payload: {
@@ -82,13 +99,13 @@ export function App() {
     setDb(nextDb);
     setCheckoutDraft(null);
     setActiveTicket(booking);
+    setAdminUnreadCount((c) => c + 1);
     showToast(`E-Ticket ${booking.code} terbit & sinkron ke Admin OS!`);
   }
 
   function handleOpenAdminFromTicket(code: string) {
     setActiveTicket(null);
-    setAdminInitialCode(code);
-    setRoleMode('admin');
+    switchToAdmin(code);
     showToast(`Menampilkan booking ${code} di Admin Club OS`);
   }
 
@@ -109,6 +126,7 @@ export function App() {
 
   function handleCancel(bookingId: string) {
     setDb((prev) => updateBookingStatus(prev, bookingId, 'cancelled'));
+    setMemberSyncAlert(true);
     showToast('Booking dibatalkan & slot kembali tersedia');
   }
 
@@ -116,7 +134,8 @@ export function App() {
     setDb((prev) =>
       toggleMaintenanceBlock(prev, clubId, courtId, selectedDate, hour)
     );
-    showToast(`Status Maintenance jam ${String(hour).padStart(2, '0')}:00 diperbarui`);
+    setMemberSyncAlert(true);
+    showToast(`Status Maintenance jam ${String(hour).padStart(2, '0')}:00 disinkronkan ke Member`);
   }
 
   function handleCreateWalkIn(payload: {
@@ -139,11 +158,14 @@ export function App() {
       source: 'walk_in',
     });
     setDb(nextDb);
+    setMemberSyncAlert(true);
     showToast(`Walk-In ${booking.code} (${booking.customerName}) dicatat!`);
   }
 
   function handleResetDemo() {
     setDb(resetClubDb());
+    setAdminUnreadCount(0);
+    setMemberSyncAlert(false);
     showToast('Data simulasi NusaPadel dikembalikan ke awal');
   }
 
@@ -198,7 +220,7 @@ export function App() {
               >
                 <button
                   type="button"
-                  onClick={() => setRoleMode('member')}
+                  onClick={switchToMember}
                   className={`relative flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-extrabold transition-colors ${
                     roleMode === 'member'
                       ? 'text-[#C5F04A]'
@@ -216,14 +238,17 @@ export function App() {
                   )}
                   <CalendarRange className="relative z-10 h-3.5 w-3.5" />
                   <span className="relative z-10">Booking Member</span>
+                  {memberSyncAlert && roleMode !== 'member' && (
+                    <span className="relative z-10 flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D8572A] opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-[#D8572A]" />
+                    </span>
+                  )}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setAdminInitialCode('');
-                    setRoleMode('admin');
-                  }}
+                  onClick={() => switchToAdmin('')}
                   className={`relative flex cursor-pointer items-center gap-1.5 rounded-full px-4 py-1.5 text-[12px] font-extrabold transition-colors ${
                     roleMode === 'admin'
                       ? 'text-[#C5F04A]'
@@ -241,12 +266,22 @@ export function App() {
                   )}
                   <LayoutDashboard className="relative z-10 h-3.5 w-3.5" />
                   <span className="relative z-10">Admin Club OS</span>
+                  {adminUnreadCount > 0 && roleMode !== 'admin' && (
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="relative z-10 flex items-center gap-1 rounded-full bg-[#D8572A] px-1.5 py-0.5 text-[9.5px] leading-none font-extrabold text-white shadow-xs"
+                    >
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#C5F04A]" />
+                      +{adminUnreadCount}
+                    </motion.span>
+                  )}
                 </button>
               </div>
 
               {/* Right Utility Pills */}
               <div className="flex items-center gap-1.5 sm:gap-2 lg:justify-self-end">
-                {/* Quick My Tickets Pill (Accessible everywhere on mobile & desktop) */}
+                {/* Quick My Tickets Pill */}
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.93 }}
@@ -315,7 +350,7 @@ export function App() {
               >
                 <button
                   type="button"
-                  onClick={() => setRoleMode('member')}
+                  onClick={switchToMember}
                   className={`relative flex cursor-pointer items-center justify-center gap-1.5 rounded-[11px] py-1.5 text-[11.5px] font-extrabold transition-colors ${
                     roleMode === 'member'
                       ? 'text-[#C5F04A]'
@@ -333,14 +368,17 @@ export function App() {
                   )}
                   <CalendarRange className="relative z-10 h-3.5 w-3.5" />
                   <span className="relative z-10">Booking Member</span>
+                  {memberSyncAlert && roleMode !== 'member' && (
+                    <span className="relative z-10 flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D8572A] opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-[#D8572A]" />
+                    </span>
+                  )}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setAdminInitialCode('');
-                    setRoleMode('admin');
-                  }}
+                  onClick={() => switchToAdmin('')}
                   className={`relative flex cursor-pointer items-center justify-center gap-1.5 rounded-[11px] py-1.5 text-[11.5px] font-extrabold transition-colors ${
                     roleMode === 'admin'
                       ? 'text-[#C5F04A]'
@@ -358,6 +396,16 @@ export function App() {
                   )}
                   <LayoutDashboard className="relative z-10 h-3.5 w-3.5" />
                   <span className="relative z-10">Admin Club OS</span>
+                  {adminUnreadCount > 0 && roleMode !== 'admin' && (
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      className="relative z-10 flex items-center gap-1 rounded-full bg-[#D8572A] px-1.5 py-0.5 text-[9px] leading-none font-extrabold text-white"
+                    >
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#C5F04A]" />
+                      +{adminUnreadCount}
+                    </motion.span>
+                  )}
                 </button>
               </div>
             </div>
@@ -365,7 +413,7 @@ export function App() {
         </header>
 
         {/* Active View */}
-        <main className="px-3.5 pt-4 sm:px-6 sm:pt-6">
+        <main className="px-3.5 pt-3.5 sm:px-6 sm:pt-6">
           <AnimatePresence mode="wait">
             {roleMode === 'member' ? (
               <motion.div
@@ -380,6 +428,7 @@ export function App() {
                   theme={theme}
                   clubId={clubId}
                   onChangeClub={setClubId}
+                  onOpenBranchPicker={() => setBranchSheetOpen(true)}
                   selectedDate={selectedDate}
                   onChangeDate={setSelectedDate}
                   onOpenCheckout={(sel) => setCheckoutDraft(sel)}
@@ -419,6 +468,16 @@ export function App() {
         </main>
 
         {/* Modals & Drawers */}
+        <BranchPickerSheet
+          open={branchSheetOpen}
+          selectedClubId={clubId}
+          onSelect={(nextId) => {
+            setClubId(nextId);
+            showToast('Cabang klub diperbarui — jadwal slot sinkron!');
+          }}
+          onClose={() => setBranchSheetOpen(false)}
+        />
+
         <CheckoutModal
           open={Boolean(checkoutDraft)}
           clubId={clubId}

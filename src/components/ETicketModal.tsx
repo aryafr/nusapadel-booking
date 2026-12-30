@@ -70,8 +70,9 @@ export function ETicketModal({
             onClick={(e) => e.stopPropagation()}
             className="no-scrollbar relative max-h-[92dvh] w-full max-w-[430px] overflow-y-auto rounded-t-[32px] bg-[#F6F5F0] text-[#0E1713] shadow-2xl sm:rounded-[32px]"
           >
-            {/* Top Dark Header */}
+            {/* Top Dark Header with Holographic Boarding-Pass Shimmer */}
             <div className="relative overflow-hidden bg-[#0E1713] px-5 pt-3.5 pb-6 text-[#F6F5F0] sm:px-6 sm:pt-6 sm:pb-7">
+              <div key={booking.code} className="ticket-shimmer-beam" aria-hidden="true" />
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20 sm:hidden" />
 
               <div
@@ -132,7 +133,12 @@ export function ETicketModal({
 
             {/* QR Code & Gate PIN Section */}
             <div className="safe-bottom px-5 pt-3 pb-6 sm:px-6">
-              <div className="flex flex-col items-center rounded-[24px] border border-black/8 bg-white p-4 shadow-xs sm:p-5">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.93, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ delay: 0.08, type: 'spring', stiffness: 280, damping: 24 }}
+                className="flex flex-col items-center rounded-[24px] border border-black/8 bg-white p-4 shadow-xs sm:p-5"
+              >
                 <QrCodeSvg
                   value={`NUSAPADEL|${booking.code}|${booking.gatePin}`}
                   size={156}
@@ -173,7 +179,7 @@ export function ETicketModal({
                 <p className="mt-2 text-center text-[11px] text-[#646D68]">
                   Tunjukkan QR ini di meja resepsionis untuk Check-In instan
                 </p>
-              </div>
+              </motion.div>
 
               {/* Guest & Payment Summary */}
               <div className="mt-4 space-y-2 rounded-2xl border border-black/8 bg-white/85 p-4 text-[12px]">

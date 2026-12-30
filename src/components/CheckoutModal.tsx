@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Building2,
   Check,
+  CheckCircle2,
   CreditCard,
+  Loader2,
   QrCode,
   ShieldCheck,
   Tag,
@@ -66,6 +68,20 @@ export function CheckoutModal({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('qris');
   const [voucherCode, setVoucherCode] = useState('PADELFIRST');
   const [notes, setNotes] = useState('');
+  const [verifyStage, setVerifyStage] = useState<'idle' | 'verifying' | 'verified'>('idle');
+  const timersRef = useRef<number[]>([]);
+
+  useEffect(() => {
+    if (!open) {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+      setVerifyStage('idle');
+    }
+    return () => {
+      timersRef.current.forEach((id) => window.clearTimeout(id));
+      timersRef.current = [];
+    };
+  }, [open]);
 
   const club = CLUB_BRANCHES.find((c) => c.id === clubId);
   const court = COURTS.find((c) => c.id === courtId);
@@ -82,16 +98,34 @@ export function CheckoutModal({
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    onConfirm({
-      customerName,
-      customerPhone,
-      playerCount,
-      paymentType,
-      paymentMethod,
-      voucherCode: voucherRes.valid ? voucherCode : undefined,
-      notes,
-    });
+    if (verifyStage !== 'idle') return;
+    setVerifyStage('verifying');
+
+    const t1 = window.setTimeout(() => {
+      setVerifyStage('verified');
+    }, 560);
+
+    const t2 = window.setTimeout(() => {
+      onConfirm({
+        customerName,
+        customerPhone,
+        playerCount,
+        paymentType,
+        paymentMethod,
+        voucherCode: voucherRes.valid ? voucherCode : undefined,
+        notes,
+      });
+    }, 1020);
+
+    timersRef.current.push(t1, t2);
   }
+
+  const methodLabel =
+    paymentMethod === 'qris'
+      ? 'QRIS Instan'
+      : paymentMethod === 'va'
+        ? 'Virtual Account'
+        : 'Saldo Member';
 
   return (
     <AnimatePresence>
@@ -110,8 +144,53 @@ export function CheckoutModal({
             exit={{ opacity: 0, y: 36, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 300, damping: 28 }}
             onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[92dvh] w-full max-w-[520px] flex-col overflow-hidden rounded-t-[30px] bg-[#F6F5F0] text-[#0E1713] shadow-2xl sm:rounded-[32px]"
+            className="relative flex max-h-[92dvh] w-full max-w-[520px] flex-col overflow-hidden rounded-t-[30px] bg-[#F6F5F0] text-[#0E1713] shadow-2xl sm:rounded-[32px]"
           >
+            {/* Realistic QRIS Verification Micro-Overlay */}
+            <AnimatePresence>
+              {verifyStage !== 'idle' && (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0E1713]/94 px-6 text-center text-[#F6F5F0] backdrop-blur-md"
+                >
+                  <motion.div
+                    key={verifyStage}
+                    initial={{ scale: 0.78, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+                    className="flex flex-col items-center"
+                  >
+                    {verifyStage === 'verifying' ? (
+                      <>
+                        <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#C5F04A]/35 bg-[#C5F04A]/12">
+                          <Loader2 className="h-8 w-8 animate-spin text-[#C5F04A]" />
+                        </div>
+                        <h4 className="font-display mt-4 text-[20px] font-extrabold">
+                          Memverifikasi {methodLabel}...
+                        </h4>
+                        <p className="mt-1 text-[12px] text-white/65">
+                          Menghubungkan gerbang pembayaran &amp; mengunci slot real-time
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#C5F04A] text-[#0E1713] shadow-[0_0_32px_rgba(197,240,74,0.45)]">
+                          <CheckCircle2 className="h-9 w-9 stroke-[2.5]" />
+                        </div>
+                        <h4 className="font-display mt-4 text-[21px] font-extrabold text-[#C5F04A]">
+                          Pembayaran Terverifikasi!
+                        </h4>
+                        <p className="mt-1 text-[12px] text-white/75">
+                          Menerbitkan QR E-Ticket &amp; sinkronisasi ke Admin Club OS...
+                        </p>
+                      </>
+                    )}
+                  </motion.div>
+                </motion.div>
+              )}
+            </AnimatePresence>
             {/* Sticky Sheet Header */}
             <div className="shrink-0 border-b border-black/8 bg-[#F6F5F0]/95 px-5 pt-3 pb-4 backdrop-blur-md sm:px-6 sm:pt-5">
               <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-black/15 sm:hidden" />

@@ -1,17 +1,22 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
   CalendarDays,
   Check,
+  ChevronDown,
   Clock,
   Coffee,
   Disc,
   Flame,
   GraduationCap,
+  Info,
   MapPin,
+  Moon,
   Sparkles,
   Star,
+  Sun,
+  Sunrise,
   Swords,
   Ticket,
   Trophy,
@@ -36,13 +41,16 @@ import {
   getSlotState,
   type ClubDatabase,
 } from '../lib/bookingStore';
-import type { EquipmentAddon, SportType, ThemeMode } from '../types/booking';
+import type { CourtItem, EquipmentAddon, SportType, ThemeMode } from '../types/booking';
+import { AnimatedNumber } from './AnimatedNumber';
+import { CourtDetailSheet } from './CourtDetailSheet';
 
 interface BookingViewProps {
   db: ClubDatabase;
   theme: ThemeMode;
   clubId: string;
   onChangeClub: (clubId: string) => void;
+  onOpenBranchPicker: () => void;
   selectedDate: string;
   onChangeDate: (dateIso: string) => void;
   onOpenCheckout: (selection: {
@@ -53,6 +61,12 @@ interface BookingViewProps {
   onOpenMyTickets: () => void;
   activeTicketCount: number;
 }
+
+const SLOT_PRESETS = [
+  { id: 'morning', label: 'Pagi Santai', hours: [8, 9, 10, 11], icon: Sunrise },
+  { id: 'afternoon', label: 'Sore Populer', hours: [16, 17, 18], icon: Sun },
+  { id: 'prime', label: 'Malam Prime', hours: [19, 20, 21], icon: Moon },
+] as const;
 
 function AddonIcon({ icon, checked }: { icon: EquipmentAddon['icon']; checked: boolean }) {
   const cls = `h-4 w-4 ${checked ? 'text-[#0E1713]' : 'text-[#D8572A]'}`;
@@ -73,6 +87,7 @@ export function BookingView({
   theme,
   clubId,
   onChangeClub,
+  onOpenBranchPicker,
   selectedDate,
   onChangeDate,
   onOpenCheckout,
@@ -84,6 +99,7 @@ export function BookingView({
   const [selectedCourtId, setSelectedCourtId] = useState<string>(COURTS[0].id);
   const [selectedHours, setSelectedHours] = useState<number[]>([17, 18]);
   const [selectedAddons, setSelectedAddons] = useState<string[]>(['raket-carbon']);
+  const [detailCourt, setDetailCourt] = useState<CourtItem | null>(null);
 
   const dates = useMemo(() => getUpcomingDates(7), []);
   const activeClub = CLUB_BRANCHES.find((c) => c.id === clubId) ?? CLUB_BRANCHES[0];
@@ -99,7 +115,6 @@ export function BookingView({
   const activeCourt =
     COURTS.find((c) => c.id === selectedCourtId) ?? filteredCourts[0] ?? COURTS[0];
 
-  // Filter out any selected hours that became occupied or blocked on branch/date/court change
   const validSelectedHours = useMemo(
     () =>
       selectedHours
@@ -151,6 +166,21 @@ export function BookingView({
     });
   }
 
+  function handleApplySlotPreset(candidateHours: readonly number[]) {
+    const openInWindow = candidateHours.filter(
+      (h) => getSlotState(db, clubId, activeCourt.id, selectedDate, h).kind === 'available'
+    );
+    if (openInWindow.length === 0) return;
+    // Prefer 2 consecutive slots if available
+    for (let i = 0; i < openInWindow.length - 1; i++) {
+      if (openInWindow[i + 1] === openInWindow[i] + 1) {
+        setSelectedHours([openInWindow[i], openInWindow[i + 1]]);
+        return;
+      }
+    }
+    setSelectedHours(openInWindow.slice(0, 2));
+  }
+
   function handleToggleAddon(id: string) {
     setSelectedAddons((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
@@ -162,13 +192,19 @@ export function BookingView({
     : 'glass-surface-day text-[#0E1713]';
   const mutedText = isNight ? 'text-[#9BAEA3]' : 'text-[#5C6660]';
 
+  const detailAvailCount = detailCourt
+    ? OPERATING_HOURS.filter(
+        (h) =>
+          getSlotState(db, clubId, detailCourt.id, selectedDate, h).kind === 'available'
+      ).length
+    : 0;
+
   return (
     <div className="mx-auto w-full max-w-[1260px] space-y-4 pb-28 sm:space-y-6 lg:pb-14">
-      {/* Editorial Frosted Glass Hero + Branch Switcher */}
+      {/* Compact Mobile Hero (Location Pill ala LokaRasa) + Rich Desktop Hero */}
       <section
-        className={`relative overflow-hidden rounded-[26px] p-4.5 sm:rounded-[34px] sm:p-7 ${glassCard}`}
+        className={`relative overflow-hidden rounded-[24px] p-4 sm:rounded-[34px] sm:p-7 ${glassCard}`}
       >
-        {/* Subtle masked padel net heritage geometry in top-right corner */}
         <div
           aria-hidden="true"
           className={`pointer-events-none absolute inset-0 ${
@@ -186,26 +222,54 @@ export function BookingView({
           style={{ background: '#C5F04A' }}
         />
 
-        <div className="relative flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
+        {/* Mobile Compact Top Row: Location Pill Dropdown (LokaRasa signature) + Live Dot */}
+        <div className="relative flex items-center justify-between gap-2 sm:hidden">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.96 }}
+            onClick={onOpenBranchPicker}
+            className={`flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition ${
+              isNight
+                ? 'border-white/15 bg-white/10 text-white'
+                : 'border-white/90 bg-white/80 text-[#0E1713] shadow-2xs'
+            }`}
+          >
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-[#D8572A]" />
+            <span className="truncate">{activeClub.shortName}</span>
+            <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-extrabold text-[#D8572A]">
+              <Star className="h-2.5 w-2.5 fill-current" />
+              {activeClub.rating}
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" />
+          </motion.button>
+
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#0E1713] px-2.5 py-1 text-[10px] font-bold text-[#C5F04A]">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#C5F04A]" />
+            Live QR
+          </span>
+        </div>
+
+        <div className="relative mt-2.5 flex flex-col gap-3 sm:mt-0 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0E1713] px-3 py-1 text-[10.5px] font-bold text-[#C5F04A] shadow-xs sm:text-[11px]">
+            {/* Desktop Live Pill */}
+            <div className="hidden items-center gap-1.5 rounded-full bg-[#0E1713] px-3.5 py-1 text-[11px] font-bold text-[#C5F04A] shadow-xs sm:inline-flex">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#C5F04A]" />
               <Zap className="h-3 w-3" />
               <span>Slot Real-Time • Instant QR E-Ticket</span>
             </div>
 
-            <h1 className="font-display mt-2.5 text-[25px] leading-[1.06] font-extrabold tracking-[-0.025em] sm:mt-3 sm:text-[38px]">
+            <h1 className="font-display text-[22px] leading-[1.08] font-extrabold tracking-[-0.025em] sm:mt-3 sm:text-[38px]">
               Booking Padel &amp; Badminton{' '}
               <span className="text-[#D8572A]">Tanpa Ribet.</span>
             </h1>
             <p
-              className={`mt-1.5 max-w-[610px] text-[12.5px] leading-relaxed sm:mt-2 sm:text-[13.5px] ${mutedText}`}
+              className={`mt-1 max-w-[610px] text-[12px] leading-relaxed sm:mt-2 sm:text-[13.5px] ${mutedText}`}
             >
-              Kunci slot jam favorit dengan{' '}
+              Kunci slot favorit dengan{' '}
               <strong className={isNight ? 'text-white' : 'text-[#0E1713]'}>
                 DP 50% atau QRIS
               </strong>
-              , hitung patungan 4 pemain otomatis, dan langsung terima tiket QR siap scan.
+              , split bill 4 pemain otomatis, &amp; tiket QR instan.
             </p>
           </div>
 
@@ -227,17 +291,17 @@ export function BookingView({
           </motion.button>
         </div>
 
-        {/* 3 Club Branch Pills — Smooth horizontal snap rail on mobile, 3-col grid on sm+ */}
-        <div className="no-scrollbar relative -mx-1 mt-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-1 pb-0.5 sm:mx-0 sm:mt-5 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+        {/* Desktop & Tablet 3-Column Branch Cards (Hidden on mobile where Location Pill saves ~160px above the fold) */}
+        <div className="relative mt-5 hidden grid-cols-3 gap-2.5 sm:grid">
           {CLUB_BRANCHES.map((branch) => {
             const active = branch.id === clubId;
             return (
               <motion.button
                 key={branch.id}
                 type="button"
-                whileTap={{ scale: 0.97 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={() => onChangeClub(branch.id)}
-                className={`flex min-w-[218px] shrink-0 snap-start cursor-pointer items-center justify-between rounded-[20px] border p-3 text-left transition sm:min-w-0 sm:p-3.5 ${
+                className={`flex cursor-pointer items-center justify-between rounded-[20px] border p-3.5 text-left transition ${
                   active
                     ? 'border-[#0E1713] bg-[#0E1713] text-white shadow-[0_14px_28px_-10px_rgba(14,23,19,0.5)]'
                     : isNight
@@ -252,16 +316,16 @@ export function BookingView({
                         active ? 'text-[#C5F04A]' : 'text-[#D8572A]'
                       }`}
                     />
-                    <span className="truncate text-[12.5px] font-extrabold sm:text-[13px]">
+                    <span className="truncate text-[13px] font-extrabold">
                       {branch.shortName}
                     </span>
                   </div>
                   <p
-                    className={`mt-0.5 truncate text-[10.5px] sm:text-[11px] ${
+                    className={`mt-0.5 truncate text-[11px] ${
                       active ? 'text-white/70' : mutedText
                     }`}
                   >
-                    {branch.city} • {branch.openHours.replace(' WIB', '').replace(' WITA', '')}
+                    {branch.city} • {branch.openHours}
                   </p>
                 </div>
                 <span
@@ -281,16 +345,14 @@ export function BookingView({
           })}
         </div>
 
-        {/* Active Branch Address & Facilities — Single crisp horizontal strip on mobile */}
-        <div className="no-scrollbar relative mt-3 flex items-center gap-1.5 overflow-x-auto text-[10.5px] sm:mt-4 sm:flex-wrap sm:gap-2 sm:text-[11px]">
-          <span className={`shrink-0 font-semibold ${mutedText}`}>
-            {activeClub.address}
-          </span>
-          <span className={`shrink-0 ${mutedText}`}>•</span>
+        {/* Desktop & Tablet Facilities Strip */}
+        <div className="relative mt-4 hidden flex-wrap items-center gap-2 text-[11px] sm:flex">
+          <span className={`font-semibold ${mutedText}`}>{activeClub.address}</span>
+          <span className={mutedText}>•</span>
           {activeClub.facilities.map((fac) => (
             <span
               key={fac}
-              className={`shrink-0 rounded-full px-2.5 py-0.5 font-semibold ${
+              className={`rounded-full px-2.5 py-0.5 font-semibold ${
                 isNight
                   ? 'border border-white/8 bg-white/7 text-white/85'
                   : 'border border-white/80 bg-white/65 text-[#0E1713]'
@@ -306,7 +368,7 @@ export function BookingView({
       <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-12 lg:items-start">
         {/* Left 8 Columns: Date -> Court -> Slots -> Add-ons */}
         <div className="space-y-4 sm:space-y-6 lg:col-span-8">
-          {/* Step 1: 7-Day Real-Time Calendar Strip (Zero broken mobile orphan row!) */}
+          {/* Step 1: 7-Day Real-Time Calendar Strip */}
           <div className={`rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 ${glassCard}`}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -381,7 +443,7 @@ export function BookingView({
             </div>
           </div>
 
-          {/* Step 2: Court Selector — Swipeable Cinematic Carousel on Mobile, 2-Col Grid on sm+ */}
+          {/* Step 2: Court Selector — Swipeable Carousel on Mobile, 2-Col Grid on sm+ */}
           <div className={`rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 ${glassCard}`}>
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="flex items-center gap-2">
@@ -393,7 +455,6 @@ export function BookingView({
                 </h2>
               </div>
 
-              {/* LokaRasa-style Frosted Segmented Sport Capsule */}
               <div
                 className={`flex items-center gap-0.5 rounded-full p-1 ${
                   isNight ? 'glass-pill-night' : 'glass-pill-day'
@@ -439,7 +500,6 @@ export function BookingView({
               </div>
             </div>
 
-            {/* Mobile Horizontal Snap Carousel / Tablet+ 2-Col Gallery */}
             <div className="no-scrollbar -mx-4 mt-3.5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-4 sm:grid sm:grid-cols-2 sm:gap-3.5 sm:overflow-visible sm:px-0">
               {filteredCourts.map((court) => {
                 const active = court.id === activeCourt.id;
@@ -450,11 +510,18 @@ export function BookingView({
                 ).length;
 
                 return (
-                  <motion.button
+                  <motion.div
                     key={court.id}
-                    type="button"
-                    whileTap={{ scale: 0.98 }}
+                    role="button"
+                    tabIndex={0}
+                    whileTap={{ scale: 0.985 }}
                     onClick={() => handleSelectCourt(court.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleSelectCourt(court.id);
+                      }
+                    }}
                     className={`group w-[80vw] max-w-[300px] shrink-0 snap-center cursor-pointer overflow-hidden rounded-[22px] border text-left transition sm:w-auto sm:max-w-none sm:rounded-[24px] ${
                       active
                         ? isNight
@@ -478,9 +545,24 @@ export function BookingView({
                       <span className="absolute top-2.5 left-2.5 rounded-full bg-[#0E1713]/75 px-2.5 py-0.5 text-[9.5px] font-bold text-[#C5F04A] backdrop-blur-md">
                         {court.tag}
                       </span>
-                      <span className="font-mono-code absolute top-2.5 right-2.5 rounded-full bg-white/92 px-2.5 py-0.5 text-[9.5px] font-extrabold text-[#0E1713] shadow-xs">
-                        {court.code}
-                      </span>
+
+                      <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                        <span className="font-mono-code rounded-full bg-white/92 px-2.5 py-0.5 text-[9.5px] font-extrabold text-[#0E1713] shadow-xs">
+                          {court.code}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDetailCourt(court);
+                          }}
+                          aria-label={`Lihat detail ${court.name}`}
+                          className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-[#0E1713]/75 text-white backdrop-blur-md transition hover:bg-[#0E1713]"
+                        >
+                          <Info className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
                       <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-white/92 px-2.5 py-0.5 text-[10px] font-bold text-[#0E1713] backdrop-blur-md">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         {court.environment} • {availCount} slot
@@ -509,13 +591,18 @@ export function BookingView({
                       </div>
 
                       <div className="mt-3 flex items-baseline justify-between border-t border-current/10 pt-2.5">
-                        <span
-                          className={`text-[10.5px] font-semibold ${
-                            active && !isNight ? 'text-white/65' : mutedText
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDetailCourt(court);
+                          }}
+                          className={`cursor-pointer text-[10.5px] font-bold underline decoration-current/35 underline-offset-2 transition hover:opacity-100 ${
+                            active && !isNight ? 'text-white/80' : mutedText
                           }`}
                         >
-                          Mulai dari
-                        </span>
+                          Detail &amp; Tarif
+                        </button>
                         <div className="text-right">
                           <span className="font-display text-[15.5px] font-extrabold sm:text-[16.5px]">
                             {formatRupiah(court.offPeakPrice)}
@@ -531,7 +618,7 @@ export function BookingView({
                         </div>
                       </div>
                     </div>
-                  </motion.button>
+                  </motion.div>
                 );
               })}
             </div>
@@ -560,7 +647,7 @@ export function BookingView({
             </div>
           </div>
 
-          {/* Step 3: Real-Time Hourly Slot Grid */}
+          {/* Step 3: Real-Time Hourly Slot Grid + Quick-Pick Presets */}
           <div className={`rounded-[24px] p-4 sm:rounded-[28px] sm:p-5 ${glassCard}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -582,6 +669,45 @@ export function BookingView({
                   {formatHourRange(validSelectedHours)} ({validSelectedHours.length}j)
                 </span>
               )}
+            </div>
+
+            {/* 1-Tap Quick-Pick Presets (All 3 fit cleanly on mobile without scrolling) */}
+            <div className="mt-3 grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+              <span className={`hidden shrink-0 text-[10px] font-bold uppercase tracking-wider sm:inline ${mutedText}`}>
+                Pilih Cepat:
+              </span>
+              {SLOT_PRESETS.map((preset) => {
+                const Icon = preset.icon;
+                const hasOpen = preset.hours.some(
+                  (h) =>
+                    getSlotState(db, clubId, activeCourt.id, selectedDate, h).kind ===
+                    'available'
+                );
+                const isPresetActive =
+                  validSelectedHours.length > 0 &&
+                  validSelectedHours.every((h) =>
+                    (preset.hours as readonly number[]).includes(h)
+                  );
+                return (
+                  <motion.button
+                    key={preset.id}
+                    type="button"
+                    disabled={!hasOpen}
+                    whileTap={hasOpen ? { scale: 0.94 } : undefined}
+                    onClick={() => handleApplySlotPreset(preset.hours)}
+                    className={`flex cursor-pointer items-center justify-center gap-1 rounded-full border px-2 py-1.5 text-[10px] font-bold transition disabled:cursor-not-allowed disabled:opacity-40 sm:px-3 sm:py-1 sm:text-[10.5px] ${
+                      isPresetActive
+                        ? 'border-[#0E1713] bg-[#0E1713] text-[#C5F04A]'
+                        : isNight
+                          ? 'border-white/12 bg-white/7 text-white/85 hover:bg-white/14'
+                          : 'border-white/85 bg-white/75 text-[#0E1713] hover:bg-white'
+                    }`}
+                  >
+                    <Icon className="h-3 w-3 shrink-0 text-[#D8572A]" />
+                    <span className="truncate">{preset.label}</span>
+                  </motion.button>
+                );
+              })}
             </div>
 
             {/* Clean Single-Row Legend */}
@@ -747,7 +873,7 @@ export function BookingView({
             </div>
           </div>
 
-          {/* Mobile Inline Split Bill & Voucher Preview (so mobile users see all details clearly) */}
+          {/* Mobile Inline Split Bill & Voucher Preview */}
           <div className={`rounded-[24px] p-4 lg:hidden ${glassCard}`}>
             <div className="flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 text-[12px] font-extrabold">
@@ -755,41 +881,57 @@ export function BookingView({
                 Patungan 4 Pemain
               </span>
               <span className="font-display text-[15px] font-extrabold text-[#D8572A]">
-                {validSelectedHours.length > 0
-                  ? `${formatRupiah(split4Estimate)} / org`
-                  : '-'}
+                {validSelectedHours.length > 0 ? (
+                  <>
+                    <AnimatedNumber value={split4Estimate} format={formatRupiah} /> / org
+                  </>
+                ) : (
+                  '-'
+                )}
               </span>
             </div>
             <p className={`mt-1.5 text-[11px] leading-relaxed ${mutedText}`}>
-              Kunci slot hanya dengan <strong>DP 50% ({formatRupiah(dpEstimate)})</strong>.
-              Pakai kode{' '}
+              Kunci slot hanya dengan{' '}
+              <strong>
+                DP 50% (<AnimatedNumber value={dpEstimate} format={formatRupiah} />)
+              </strong>
+              . Pakai kode{' '}
               <strong className="font-mono-code">PADELFIRST (-15%)</strong> atau{' '}
               <strong className="font-mono-code">MORNINGCLUB (-20%)</strong> di checkout.
             </p>
           </div>
         </div>
 
-        {/* Right 4 Columns (Desktop): Sticky Live Booking Summary */}
+        {/* Right 4 Columns (Desktop): Sticky Live Booking Summary with Crossfade & Rolling Counters */}
         <aside className="hidden lg:sticky lg:top-22 lg:col-span-4 lg:block">
           <div className={`rounded-[30px] p-5 ${glassCard}`}>
-            <div className="flex items-center gap-3">
-              <img
-                src={activeCourt.image}
-                alt={activeCourt.name}
-                className="h-16 w-20 rounded-2xl object-cover shadow-xs"
-              />
-              <div className="min-w-0">
-                <span className="font-mono-code text-[10.5px] font-bold text-[#D8572A]">
-                  {activeCourt.code} • {activeClub.shortName}
-                </span>
-                <h3 className="font-display truncate text-[18px] font-extrabold">
-                  {activeCourt.name}
-                </h3>
-                <p className={`text-[11.5px] ${mutedText}`}>
-                  {formatIndonesianDate(selectedDate)}
-                </p>
-              </div>
-            </div>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeCourt.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18 }}
+                className="flex items-center gap-3"
+              >
+                <img
+                  src={activeCourt.image}
+                  alt={activeCourt.name}
+                  className="h-16 w-20 rounded-2xl object-cover shadow-xs"
+                />
+                <div className="min-w-0">
+                  <span className="font-mono-code text-[10.5px] font-bold text-[#D8572A]">
+                    {activeCourt.code} • {activeClub.shortName}
+                  </span>
+                  <h3 className="font-display truncate text-[18px] font-extrabold">
+                    {activeCourt.name}
+                  </h3>
+                  <p className={`text-[11.5px] ${mutedText}`}>
+                    {formatIndonesianDate(selectedDate)}
+                  </p>
+                </div>
+              </motion.div>
+            </AnimatePresence>
 
             <div
               className={`mt-4 space-y-2 rounded-[20px] p-3.5 text-[12px] ${
@@ -808,21 +950,20 @@ export function BookingView({
               </div>
               <div className="flex justify-between">
                 <span className={mutedText}>Sewa Lapangan</span>
-                <span className="font-bold">{formatRupiah(courtCost)}</span>
+                <AnimatedNumber value={courtCost} format={formatRupiah} className="font-bold" />
               </div>
               <div className="flex justify-between">
                 <span className={mutedText}>
                   Perlengkapan ({selectedAddons.length})
                 </span>
-                <span className="font-bold">{formatRupiah(addonsCost)}</span>
+                <AnimatedNumber value={addonsCost} format={formatRupiah} className="font-bold" />
               </div>
               <div className="flex justify-between border-t border-current/10 pt-2 text-[14px] font-extrabold">
                 <span>Estimasi Total</span>
-                <span>{formatRupiah(subtotal)}</span>
+                <AnimatedNumber value={subtotal} format={formatRupiah} />
               </div>
             </div>
 
-            {/* Split Bill 4-Player Highlight */}
             {validSelectedHours.length > 0 && (
               <div
                 className={`mt-3.5 flex items-center justify-between rounded-[18px] border px-3.5 py-2.5 text-[11.5px] ${
@@ -836,16 +977,18 @@ export function BookingView({
                   Patungan 4 Pemain
                 </span>
                 <span className="font-extrabold">
-                  {formatRupiah(split4Estimate)} / org
+                  <AnimatedNumber value={split4Estimate} format={formatRupiah} /> / org
                 </span>
               </div>
             )}
 
             <div className={`mt-3 flex items-center justify-between text-[11.5px] ${mutedText}`}>
               <span>Bisa kunci slot dengan DP 50%</span>
-              <span className="font-bold text-[#D8572A]">
-                {formatRupiah(dpEstimate)}
-              </span>
+              <AnimatedNumber
+                value={dpEstimate}
+                format={formatRupiah}
+                className="font-bold text-[#D8572A]"
+              />
             </div>
 
             <motion.button
@@ -873,6 +1016,15 @@ export function BookingView({
         </aside>
       </div>
 
+      {/* Court Detail Sheet */}
+      <CourtDetailSheet
+        court={detailCourt}
+        availableSlotCount={detailAvailCount}
+        isSelected={detailCourt?.id === activeCourt.id}
+        onSelectCourt={handleSelectCourt}
+        onClose={() => setDetailCourt(null)}
+      />
+
       {/* LokaRasa-Grade Floating Deep Slate Mobile Bottom Checkout Dock */}
       <div className="floating-slate-dock fixed right-3 bottom-3 left-3 z-30 flex items-center justify-between gap-3 rounded-[24px] px-4 py-2.5 text-white lg:hidden">
         <div className="min-w-0 flex-1">
@@ -886,12 +1038,14 @@ export function BookingView({
             </span>
           </div>
           <div className="mt-0.5 flex items-baseline gap-1.5">
-            <span className="font-display text-[16px] leading-none font-extrabold text-[#C5F04A]">
-              {formatRupiah(subtotal)}
-            </span>
+            <AnimatedNumber
+              value={subtotal}
+              format={formatRupiah}
+              className="font-display text-[16px] leading-none font-extrabold text-[#C5F04A]"
+            />
             {validSelectedHours.length > 0 && (
               <span className="truncate text-[10px] font-semibold text-white/65">
-                DP {formatRupiah(dpEstimate)}
+                DP <AnimatedNumber value={dpEstimate} format={formatRupiah} />
               </span>
             )}
           </div>

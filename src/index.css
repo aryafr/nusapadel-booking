@@ -181,3 +181,52 @@
 .safe-bottom {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
+
+/* Boarding-pass holographic diagonal sheen for E-Ticket reveal */
+@keyframes ticket-sheen-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.45;
+  }
+  70% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.ticket-shimmer-beam {
+  position: absolute;
+  inset: -20% auto -20% 0;
+  width: 46%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(197, 240, 74, 0.22) 48%,
+    rgba(255, 255, 255, 0.28) 54%,
+    transparent 100%
+  );
+  animation: ticket-sheen-sweep 1.65s cubic-bezier(0.22, 1, 0.36, 1) 0.18s 1 both;
+  pointer-events: none;
+}
+
+@keyframes kpi-glow-flash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(197, 240, 74, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(197, 240, 74, 0.22);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(197, 240, 74, 0);
+  }
+}
+
+.kpi-flash-ring {
+  animation: kpi-glow-flash 0.9s ease-out 1;
+}
