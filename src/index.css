@@ -5,6 +5,10 @@
     --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
     --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --color-court-slate: #0e1713;
+    --color-tennis-lime: #c5f04a;
+    --color-clay-terracotta: #d8572a;
+    --color-crisp-chalk: #f6f5f0;
   }
 
   html,
@@ -12,8 +16,10 @@
     font-family: var(--font-ui);
     margin: 0;
     padding: 0;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -25,45 +31,153 @@
   font-family: var(--font-mono);
 }
 
-/* Daylight Court Luxury Ambient Backdrop */
+/* ============================================================
+   LOKARASA-INSPIRED ATMOSPHERIC COURT MESH BACKDROPS
+   ============================================================ */
+
+/* Daylight Court Luxury Mesh — Warm chalk, sunlit tennis lime & terracotta clay mist */
 .court-backdrop-day {
-  background-color: #f4f3ee;
+  background-color: #eeebe3;
   background-image:
-    radial-gradient(at 8% 6%, rgba(197, 240, 74, 0.24) 0px, transparent 42%),
-    radial-gradient(at 92% 10%, rgba(216, 87, 42, 0.16) 0px, transparent 46%),
-    radial-gradient(at 82% 88%, rgba(14, 23, 19, 0.08) 0px, transparent 48%),
-    radial-gradient(at 15% 85%, rgba(197, 240, 74, 0.14) 0px, transparent 46%);
+    radial-gradient(ellipse 68% 54% at 10% 8%, rgba(197, 240, 74, 0.34) 0%, rgba(197, 240, 74, 0.08) 48%, transparent 76%),
+    radial-gradient(ellipse 64% 52% at 92% 10%, rgba(216, 87, 42, 0.22) 0%, rgba(235, 160, 126, 0.1) 46%, transparent 78%),
+    radial-gradient(ellipse 62% 58% at 84% 86%, rgba(154, 189, 165, 0.38) 0%, rgba(206, 224, 208, 0.14) 50%, transparent 80%),
+    radial-gradient(ellipse 58% 50% at 14% 84%, rgba(232, 214, 182, 0.52) 0%, transparent 76%),
+    radial-gradient(ellipse 50% 45% at 50% 44%, rgba(249, 247, 242, 0.72) 0%, transparent 76%);
+  transition: background-color 0.45s ease;
 }
 
-/* Floodlit Night Match Ambient Backdrop */
+/* Floodlit Night Match Mesh — Deep court obsidian, stadium lime halo & ember terracotta */
 .court-backdrop-night {
-  background-color: #090f0c;
+  background-color: #080e0b;
   background-image:
-    radial-gradient(at 12% 8%, rgba(197, 240, 74, 0.16) 0px, transparent 45%),
-    radial-gradient(at 88% 12%, rgba(216, 87, 42, 0.18) 0px, transparent 46%),
-    radial-gradient(at 50% 92%, rgba(20, 48, 36, 0.55) 0px, transparent 54%);
+    radial-gradient(ellipse 62% 50% at 12% 10%, rgba(197, 240, 74, 0.16) 0%, rgba(86, 134, 62, 0.08) 46%, transparent 76%),
+    radial-gradient(ellipse 58% 50% at 88% 12%, rgba(216, 87, 42, 0.22) 0%, rgba(138, 56, 28, 0.08) 46%, transparent 76%),
+    radial-gradient(ellipse 66% 58% at 50% 92%, rgba(22, 62, 44, 0.58) 0%, rgba(14, 34, 25, 0.22) 52%, transparent 82%),
+    radial-gradient(ellipse 46% 46% at 80% 62%, rgba(36, 76, 56, 0.34) 0%, transparent 76%);
+  transition: background-color 0.45s ease;
 }
 
-/* Subtle Architectural Court Grid Texture */
+/* Architectural Padel Court Line & Net Geometry Texture */
 .court-grid-pattern {
   background-image:
-    linear-gradient(to right, rgba(14, 23, 19, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(14, 23, 19, 0.04) 1px, transparent 1px);
-  background-size: 36px 36px;
+    linear-gradient(to right, rgba(14, 23, 19, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 23, 19, 0.035) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
 .court-grid-pattern-dark {
   background-image:
-    linear-gradient(to right, rgba(197, 240, 74, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(197, 240, 74, 0.045) 1px, transparent 1px);
-  background-size: 36px 36px;
+    linear-gradient(to right, rgba(197, 240, 74, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(197, 240, 74, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
-/* Hide scrollbars cleanly where horizontal chips or schedule grids scroll */
+/* Subtle Padel Net Mesh Accent (Corner Heritage Pattern like LokaRasa's Kawung) */
+.padel-net-pattern {
+  background-image: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 16H32M16 0V32' stroke='%230E1713' stroke-opacity='0.055' stroke-width='1'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23D8572A' fill-opacity='0.11'/%3E%3C/svg%3E");
+  background-size: 32px 32px;
+}
+
+.padel-net-pattern-dark {
+  background-image: url("data:image/svg+xml,%3Csvg width='32' height='32' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 16H32M16 0V32' stroke='%23C5F04A' stroke-opacity='0.07' stroke-width='1'/%3E%3Ccircle cx='16' cy='16' r='1.5' fill='%23C5F04A' fill-opacity='0.16'/%3E%3C/svg%3E");
+  background-size: 32px 32px;
+}
+
+/* ============================================================
+   TRANSLUCENT FROSTED GLASS SURFACES (DAY & NIGHT)
+   ============================================================ */
+
+.glass-surface-day {
+  background: linear-gradient(
+    168deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(249, 248, 244, 0.66) 55%,
+    rgba(245, 244, 238, 0.74) 100%
+  );
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 20px 48px -18px rgba(14, 23, 19, 0.11),
+    0 6px 18px -10px rgba(14, 23, 19, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.glass-surface-night {
+  background: linear-gradient(
+    168deg,
+    rgba(20, 34, 27, 0.82) 0%,
+    rgba(14, 24, 19, 0.76) 55%,
+    rgba(12, 21, 17, 0.84) 100%
+  );
+  backdrop-filter: blur(26px) saturate(135%);
+  -webkit-backdrop-filter: blur(26px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 24px 56px -18px rgba(0, 0, 0, 0.52),
+    0 8px 20px -10px rgba(0, 0, 0, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.glass-header-day {
+  background: rgba(244, 242, 235, 0.76);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border-bottom: 1px solid rgba(14, 23, 19, 0.07);
+  box-shadow: 0 8px 28px -16px rgba(14, 23, 19, 0.1);
+}
+
+.glass-header-night {
+  background: rgba(9, 16, 12, 0.78);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.45);
+}
+
+.glass-pill-day {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    0 8px 20px -10px rgba(14, 23, 19, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.glass-pill-night {
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 10px 24px -10px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Deep Slate Floating Mobile Dock (LokaRasa signature depth) */
+.floating-slate-dock {
+  background: rgba(14, 23, 19, 0.94);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  border: 1px solid rgba(197, 240, 74, 0.18);
+  box-shadow:
+    0 20px 44px -10px rgba(6, 12, 9, 0.56),
+    0 6px 16px -6px rgba(6, 12, 9, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+/* Hide scrollbars cleanly where horizontal strips scroll */
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Safe area helper for notched phones */
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }

@@ -42,23 +42,25 @@ export function CaseStudyDrawer({ open, onClose }: CaseStudyDrawerProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-sm sm:items-stretch sm:justify-end"
         >
           <motion.div
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 300, damping: 32 }}
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 36, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
             onClick={(e) => e.stopPropagation()}
-            className="no-scrollbar flex h-full w-full max-w-[440px] flex-col overflow-y-auto bg-[#F6F5F0] p-6 text-[#0E1713] shadow-2xl"
+            className="no-scrollbar safe-bottom flex max-h-[90dvh] w-full flex-col overflow-y-auto rounded-t-[30px] bg-[#F6F5F0] px-5 pt-3 pb-6 text-[#0E1713] shadow-2xl sm:h-full sm:max-h-none sm:max-w-[440px] sm:rounded-none sm:p-6"
           >
+            <div className="mx-auto mb-2.5 h-1 w-10 shrink-0 rounded-full bg-black/15 sm:hidden" />
+
             <div className="flex items-start justify-between">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0E1713] px-3 py-1 text-[10.5px] font-bold text-[#C5F04A]">
                   <Sparkles className="h-3 w-3" />
                   Live Portfolio Case Study
                 </span>
-                <h2 className="font-display mt-2.5 text-[24px] font-extrabold">
+                <h2 className="font-display mt-2.5 text-[23px] font-extrabold sm:text-[24px]">
                   NusaPadel<span className="text-[#D8572A]">.</span> Club OS
                 </h2>
                 <p className="text-[12px] text-[#5C6660]">
@@ -68,6 +70,7 @@ export function CaseStudyDrawer({ open, onClose }: CaseStudyDrawerProps) {
               <button
                 type="button"
                 onClick={onClose}
+                aria-label="Tutup case study"
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-black/6 hover:bg-black/12"
               >
                 <X className="h-4 w-4" />
@@ -76,7 +79,7 @@ export function CaseStudyDrawer({ open, onClose }: CaseStudyDrawerProps) {
 
             {/* Interactive 4-Step Demo Guide */}
             <div className="mt-5 rounded-[22px] border border-black/8 bg-white p-4">
-              <div className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider text-[#D8572A]">
+              <div className="flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wider text-[#D8572A]">
                 <Layers className="h-3.5 w-3.5" />
                 Yang Bisa Dicoba di Demo Ini
               </div>
@@ -107,7 +110,7 @@ export function CaseStudyDrawer({ open, onClose }: CaseStudyDrawerProps) {
 
             {/* Design System Swatches */}
             <div className="mt-4 rounded-[22px] border border-black/8 bg-white p-4">
-              <div className="flex items-center gap-1.5 text-[12px] font-extrabold uppercase tracking-wider text-[#0E1713]">
+              <div className="flex items-center gap-1.5 text-[11.5px] font-extrabold uppercase tracking-wider text-[#0E1713]">
                 <Palette className="h-3.5 w-3.5 text-[#D8572A]" />
                 Design System (Klik untuk Salin HEX)
               </div>
